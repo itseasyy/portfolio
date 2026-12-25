@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react"
 
 // Only Chromium can run SVG filters on a backdrop. Others get frosted glass.
-const canRefract = typeof navigator !== "undefined" && "userAgentData" in navigator
+// Skipped on touch devices, where it costs too much.
+const canRefract =
+  typeof navigator !== "undefined" && "userAgentData" in navigator && !window.matchMedia("(pointer: coarse)").matches
 
 function lensMap(w: number, h: number) {
   const edge = Math.min(w, h) * 0.18

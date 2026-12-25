@@ -10,7 +10,11 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 // Set to "head.glb" once your model is in public/
 const MODEL: string | null = "/head.glb"
-const COUNT = 30000
+
+// Phones and tablets get a lighter version that scrolls with the page
+const TOUCH = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+const COUNT = TOUCH ? 12000 : 30000
+const POINT_BOOST = TOUCH ? 1.3 : 1 // slightly bigger specks make up for having fewer
 
 const vertexShader = /* glsl */ `
   uniform float uTime, uProgress, uScale;
@@ -99,7 +103,7 @@ function Dust({ source, show }: { source: THREE.BufferGeometry; show: boolean })
 
   useFrame(({ clock, pointer, size, viewport, camera }, dt) => {
     const u = material.current!.uniforms
-    u.uScale.value = size.height * viewport.dpr * camera.projectionMatrix.elements[5] * 0.5
+    u.uScale.value = size.height * viewport.dpr * camera.projectionMatrix.elements[5] * 0.5 * POINT_BOOST
     u.uTime.value = reduced ? 0 : clock.elapsedTime
     u.uProgress.value = reduced
       ? 1
@@ -154,7 +158,7 @@ function ModelDust({ url, show }: { url: string; show: boolean }) {
   return <Dust source={merged} show={show} />
 }
 
-// Frames the camera on the anchor div while drawing across the whole screen
+// Frames the camera on the anchor div, wherever the canvas around it is
 function ScreenRig({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
   const mouse = useRef<{ x: number; y: number } | null>(null)
 
@@ -164,13 +168,15 @@ function ScreenRig({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
     return () => window.removeEventListener("pointermove", move)
   }, [])
 
-  useFrame(({ camera, size, pointer }) => {
+  useFrame(({ camera, size, pointer, gl }) => {
     const rect = anchor.current?.getBoundingClientRect()
     if (!rect || !rect.width || !rect.height) return
 
+    const canvas = gl.domElement.getBoundingClientRect()
+
     ;(camera as THREE.PerspectiveCamera).setViewOffset(
       rect.width, rect.height,  // the "virtual" frame: your container
-      -rect.left, -rect.top,    // where the screen starts relative to it
+      canvas.left - rect.left, canvas.top - rect.top, // where the canvas starts relative to it
       size.width, size.height,  // what actually gets drawn
     )
 
@@ -189,27 +195,40 @@ export default function Head() {
   const show = useInView(ref, { amount: 0.4 })
   const near = useInView(ref) // any part of the container on screen
 
+  const scene = (
+    <Canvas
+      camera={{ position: [0, 0, 6], fov: 40 }}
+      dpr={TOUCH ? 1 : [1, 1.5]}
+      gl={{ antialias: !TOUCH }}
+      frameloop={TOUCH && !near ? "never" : "always"}
+      style={{ pointerEvents: "none" }}
+    >
+      <ScreenRig anchor={ref} />
+      <Float speed={2} rotationIntensity={0.3} floatIntensity={1}>
+        <Suspense fallback={null}>
+          {MODEL ? <ModelDust url={MODEL} show={show} /> : <CubeDust show={show} />}
+        </Suspense>
+      </Float>
+    </Canvas>
+  )
+
   return (
-    <div ref={ref} className="h-full w-full">
-      {createPortal(
-        <div
-          aria-hidden
-          className={`pointer-events-none fixed inset-0 z-10 transition-opacity duration-700 ${near ? "opacity-100" : "opacity-0"}`}
-        >
-          <Canvas
-            camera={{ position: [0, 0, 6], fov: 40 }}
-            dpr={[1, 1.5]}
-            style={{ pointerEvents: "none" }}
+    <div ref={ref} className="relative h-full w-full">
+      {TOUCH ? (
+        // Inside the section, with some spare room around it for the scattered specks
+        <div aria-hidden className="pointer-events-none absolute -inset-x-6 -inset-y-10">
+          {scene}
+        </div>
+      ) : (
+        createPortal(
+          <div
+            aria-hidden
+            className={`pointer-events-none fixed inset-0 z-10 transition-opacity duration-700 ${near ? "opacity-100" : "opacity-0"}`}
           >
-            <ScreenRig anchor={ref} />
-            <Float speed={2} rotationIntensity={0.3} floatIntensity={1}>
-              <Suspense fallback={null}>
-                {MODEL ? <ModelDust url={MODEL} show={show} /> : <CubeDust show={show} />}
-              </Suspense>
-            </Float>
-          </Canvas>
-        </div>,
-        document.body,
+            {scene}
+          </div>,
+          document.body,
+        )
       )}
     </div>
   )

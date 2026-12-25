@@ -26,7 +26,7 @@ export default function Stars({ burst = false }: { burst?: boolean }) {
     let h = 0
 
     const resize = () => {
-      const dpr = Math.min(devicePixelRatio, 2)
+      const dpr = matchMedia("(pointer: coarse)").matches ? 1 : Math.min(devicePixelRatio, 2)
       w = canvas.clientWidth
       h = canvas.clientHeight
       canvas.width = w * dpr
@@ -72,9 +72,17 @@ export default function Stars({ burst = false }: { burst?: boolean }) {
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
     resize()
-    frame = requestAnimationFrame(draw)
+
+    // Only animate while the canvas is on screen
+    const visibility = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame)
+      if (entry.isIntersecting) frame = requestAnimationFrame(draw)
+    })
+    visibility.observe(canvas)
+
     return () => {
       observer.disconnect()
+      visibility.disconnect()
       cancelAnimationFrame(frame)
     }
   }, [])
