@@ -4,7 +4,7 @@ import Glass from "./Glass"
 import Shapes from "./Shapes"
 
 // Fill these in. Anything left empty stays hidden.
-const EMAIL = "ahmed.9.mandouh@gmail.com"
+const EMAIL = "easydev.work@gmail.com"
 const DISCORD = "itseasyy"
 const GITHUB = "itseasyy"
 
