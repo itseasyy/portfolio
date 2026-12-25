@@ -1,103 +1,46 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Antonio:wght@100..700&family=Roboto:ital,wght@0,100..900;1,100..900&family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap");
 @import "tailwindcss";
 
-
-@utility button {
-    @apply text-white/50 h-fit w-fit px-5 py-2 rounded-2xl transition-colors duration-100 ease-in
-    hover:text-white/80 hover:bg-gray-600/25 hover:ring-1 hover:ring-inset hover:ring-gray-600;
-}
-
-@utility name-gradient {
-    @apply w-fit px-0.5 bg-clip-text text-transparent bg-linear-to-br from-indigo-700 via-indigo-400 to-indigo-200;
-}
-
-@utility bottom-separator {
-    @apply border-b-2 border-white/25 pb-5;
-}
-
-@utility hyperlink {
-    @apply underline text-zinc-400;
-}
-
-@utility halftone {
-    background-image: radial-gradient(circle, #f3eeee 1px, #0000 1px);
-    background-size: 40px 40px;
-    opacity: 0.25;
-
-    mask-image: radial-gradient(ellipse at top,black 20%,transparent 75%),
-                linear-gradient(to bottom, transparent 5%, black 15%);
-
-    mask-composite: intersect;
-}
-
-@utility halftone-variant {
-    background-image: radial-gradient(circle, #f3eeee 1px, #0000 1px);
-    background-size: 30px 30px;
-    opacity: 0.25;
-
-    mask-image: radial-gradient(circle at left,black 20%,transparent 60%),
-                linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
-
-    mask-composite: intersect;
-}
-
-@utility section {
-    @apply h-fit min-h-[92lvh] scroll-m-[8lvh] px-5 py-3 font-inter;
-}
-
-@utility blob-* {
-    border-radius: 100%;
-    background-color: --value(--color-*);
-    filter: blur(100px);
-    z-index: -2;
-}
-
-@utility glow-* {
-  @apply relative isolate before:content-[''] before:absolute before:inset-0 before:blur-xl before:-z-10;
-
-  &::before {
-    background: --value(--color-*, --background-image-*);
-  }
-}
-
-@theme {
-    /* FONTS */
-
-    --font-sans: "Ubuntu", sans-serif;
-    --font-antonio: "Antonio", sans-serif;
-    --font-roboto: "Roboto", sans-serif;
-    --font-inter: "Inter", sans-serif;
-
-    --color-running: #34d399;
-    --background-image-gradient: linear-gradient(45deg, var(--color-indigo-800), var(--color-indigo-600));
-
-    --text-paragraph: clamp(1rem, 4cqi, 2rem);
-}
-
-::-webkit-scrollbar {
-    width: 7px;
-    height: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-    border: 2px solid var(--color-ink);
-    background: #ffffff24;
-    border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #ffffff38;
-}
-
-::-webkit-scrollbar-track {
-    background: 0 0;
-}
-
-html {
-    scroll-behavior: smooth;
-    scrollbar-gutter: stable;
-}
-
+html { scroll-behavior: smooth; }
 body {
-    background-color: #05060b;
+  margin: 0;
+  overflow-x: clip;
+  background: #070914;
+  color: #eef0ff;
+  font-family: "Bricolage Grotesque", sans-serif;
+}
+
+.glass {
+  position: relative;
+  background: linear-gradient(135deg, #ffffff1f, #ffffff08 45%, #ffffff14);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow:
+    inset 0 1px 1px #ffffff66,
+    inset 0 -1px 1px #ffffff22,
+    inset 0 0 18px #ffffff12,
+    0 12px 40px #0006;
+}
+
+.aurora {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(90px);
+  opacity: .28;
+  animation: drift 16s ease-in-out infinite alternate;
+}
+@keyframes drift { to { transform: translate(12vw, -8vh) scale(1.25); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .aurora { animation: none; }
+}
+
+.bob { animation: bob var(--time) ease-in-out infinite alternate; }
+.tumble { transform-style: preserve-3d; animation: tumble 18s linear infinite; }
+@keyframes bob { to { translate: 14px -26px; rotate: 18deg; } }
+@keyframes tumble { from { transform: rotateX(0) rotateY(0); } to { transform: rotateX(360deg) rotateY(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bob, .tumble { animation: none; }
 }
