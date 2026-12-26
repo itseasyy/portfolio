@@ -5,8 +5,9 @@ import Shapes from "./Shapes"
 
 // Fill these in. Anything left empty stays hidden.
 const EMAIL = "easydev.work@gmail.com"
-const DISCORD = "itseasyy"
+const DISCORD = "itseasyyy"
 const GITHUB = "itseasyy"
+const TWITTER = "easydev_rblx"
 
 const field = "w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 outline-none focus:border-cyan-300"
 const pill = "cursor-pointer rounded-full px-6 py-3 font-medium"
@@ -61,6 +62,11 @@ export default function Contact() {
           {EMAIL && (
             <motion.a href={`mailto:${EMAIL}`} whileHover={{ scale: 1.07 }} whileTap={{ scale: 0.92 }}>
               <Glass className={pill}>Email me</Glass>
+            </motion.a>
+          )}
+          {TWITTER && (
+            <motion.a href={`https://x.com/${TWITTER}`} whileHover={{ scale: 1.07 }} whileTap={{ scale: 0.92 }}>
+              <Glass className={pill}>Twitter</Glass>
             </motion.a>
           )}
         </div>
