@@ -52,5 +52,24 @@ body {
     -webkit-backdrop-filter: none;
     background: linear-gradient(135deg, #ffffff1f, #ffffff08 45%, #ffffff14), #0d1022e6;
   }
-  .aurora { animation: none; }
+  /* A soft fade looks close to the blur and is far cheaper to draw */
+  .aurora {
+    animation: none;
+    filter: none;
+    scale: 1.4;
+    -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+    mask-image: radial-gradient(closest-side, #000, transparent);
+  }
 }
+
+/* Parallax for phones, tied to scrolling by the browser itself so it doesn't jitter */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .parallax {
+      animation: parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100svh;
+    }
+  }
+}
+@keyframes parallax { to { translate: 0 50svh; opacity: 0.2; } }

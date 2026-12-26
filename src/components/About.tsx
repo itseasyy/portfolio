@@ -1,9 +1,16 @@
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import Shapes from "./Shapes"
 
 const Head = lazy(() => import("./Head"))
 
 export default function About() {
+  // Setting up the head can stall a phone, so there it waits for the intro to finish
+  const [loadHead, setLoadHead] = useState(() => !window.matchMedia("(pointer: coarse)").matches)
+  useEffect(() => {
+    const timer = setTimeout(() => setLoadHead(true), 2000)
+    return () => clearTimeout(timer)
+  }, [])
+
   return (
     <section id="about" className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-8 px-6 py-24 lg:grid-cols-2">
       <Shapes variant="landing" />
@@ -11,7 +18,7 @@ export default function About() {
       {/* First in the markup, so it sits on top on mobile */}
       <div className="h-80 sm:h-96 lg:order-2 lg:h-[34rem]">
         <Suspense fallback={null}>
-          <Head />
+          {loadHead && <Head />}
         </Suspense>
       </div>
       <div className="max-w-lg space-y-5 text-lg leading-relaxed text-indigo-100/80">

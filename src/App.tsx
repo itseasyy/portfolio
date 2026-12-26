@@ -26,8 +26,8 @@ export default function App() {
       <Landing ready={ready} onReady={() => setReady(true)} />
 
       {/* Solid layer that slides over the slower landing */}
-      <main className="relative z-10 rounded-t-[2.5rem] border-t border-white/10 bg-[#070914] shadow-[0_-30px_80px_#000a]">
-        <div className="pointer-events-none sticky top-0 -mb-[100vh] h-screen">
+      <main className="relative z-10 overflow-x-clip rounded-t-[2.5rem] border-t border-white/10 bg-[#070914] shadow-[0_-30px_80px_#000a]">
+        <div className="pointer-events-none sticky top-0 mb-[-100vh] h-screen">
           <Stars />
         </div>
         <div className="relative">

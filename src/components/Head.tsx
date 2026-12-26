@@ -165,7 +165,11 @@ function ScreenRig({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
   useEffect(() => {
     const move = (e: PointerEvent) => (mouse.current = { x: e.clientX, y: e.clientY })
     window.addEventListener("pointermove", move)
-    return () => window.removeEventListener("pointermove", move)
+    window.addEventListener("pointerdown", move) // a tap is enough on phones
+    return () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerdown", move)
+    }
   }, [])
 
   useFrame(({ camera, size, pointer, gl }) => {
@@ -194,13 +198,15 @@ export default function Head() {
   const ref = useRef<HTMLDivElement>(null)
   const show = useInView(ref, { amount: 0.4 })
   const near = useInView(ref) // any part of the container on screen
+  // The touch canvas reaches past the container, so keep drawing a bit longer
+  const active = useInView(ref, { margin: "50% 0px" })
 
   const scene = (
     <Canvas
       camera={{ position: [0, 0, 6], fov: 40 }}
       dpr={TOUCH ? 1 : [1, 1.5]}
       gl={{ antialias: !TOUCH }}
-      frameloop={TOUCH && !near ? "never" : "always"}
+      frameloop={TOUCH && !active ? "never" : "always"}
       style={{ pointerEvents: "none" }}
     >
       <ScreenRig anchor={ref} />
@@ -215,8 +221,8 @@ export default function Head() {
   return (
     <div ref={ref} className="relative h-full w-full">
       {TOUCH ? (
-        // Inside the section, with some spare room around it for the scattered specks
-        <div aria-hidden className="pointer-events-none absolute -inset-x-6 -inset-y-10">
+        // Scrolls with the section, but is screen-sized so scattered specks aren't cut off
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-lvh w-screen -translate-x-1/2 -translate-y-1/2">
           {scene}
         </div>
       ) : (

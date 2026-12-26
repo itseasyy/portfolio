@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
 import { motion, useScroll, useTransform, useReducedMotion } from "motion/react"
 import Stars from "./Stars"
 import Shapes from "./Shapes"
@@ -9,16 +9,19 @@ const languages = ["Luau", "Lua", "TypeScript", "JavaScript", "C#", "Python", "G
 const DROP = 0.38 // seconds in the air
 const SETTLE = 0.22 // squash and rebound
 const TOTAL = DROP + SETTLE
+// Scroll effects driven by JavaScript jitter on phones. Touch devices use CSS instead (see .parallax)
+const TOUCH = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
 const HIT = DROP / TOTAL
 const accelerate = [0.7, 0, 0.95, 0.45] as const // slow start, fast finish
 
-function Letter({ letter, delay, reduced }: { letter: string; delay: number; reduced: boolean }) {
-  if (reduced) return <span aria-hidden>{letter}</span>
+function Letter({ letter, delay, plain }: { letter: string; delay: number; plain: boolean }) {
+  // No echoes or filters needed with reduced motion, or once the intro is over
+  if (plain) return <span aria-hidden>{letter}</span>
 
   return (
     <span aria-hidden className="relative inline-block">
       {/* Echoes trailing slightly behind */}
-      {[4, 3, 2, 1].map((n) => (
+      {(TOUCH ? [] : [4, 3, 2, 1]).map((n) => (
         <motion.span
           key={n}
           className="pointer-events-none absolute inset-0"
@@ -42,7 +45,7 @@ function Letter({ letter, delay, reduced }: { letter: string; delay: number; red
         animate={{
           scale: [9, 0.7, 1.2, 1],
           opacity: [0, 1, 1, 1],
-          filter: ["blur(0px)", "blur(14px)", "blur(0px)", "blur(0px)"],
+          ...(!TOUCH && { filter: ["blur(0px)", "blur(14px)", "blur(0px)", "blur(0px)"] }),
         }}
         transition={{
           delay,
@@ -62,8 +65,22 @@ function Letter({ letter, delay, reduced }: { letter: string; delay: number; red
 export default function Landing({ ready, onReady }: { ready: boolean; onReady: () => void }) {
   const reduced = useReducedMotion()
   const { scrollY } = useScroll()
-  const y = useTransform(scrollY, (v) => (reduced ? 0 : v * 0.5))
-  const opacity = useTransform(scrollY, [0, 700], [1, 0.2])
+  const y = useTransform(scrollY, (v) => (reduced || TOUCH ? 0 : v * 0.5))
+  const opacity = useTransform(scrollY, [0, 700], [1, TOUCH ? 1 : 0.2])
+
+  // Stop painting the landing once the page below has fully covered it
+  const section = useRef<HTMLElement>(null)
+  const visibility = useTransform(scrollY, (v) =>
+    !TOUCH && v > (section.current?.offsetHeight ?? Infinity) + 40 ? "hidden" : "visible",
+  )
+
+  // Removes the one-off intro effects after they've played
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    if (!ready) return
+    const timer = setTimeout(() => setSettled(true), 3000)
+    return () => clearTimeout(timer)
+  }, [ready])
 
   useEffect(() => {
     const timer = setTimeout(onReady, reduced ? 0 : 1200)
@@ -71,8 +88,8 @@ export default function Landing({ ready, onReady }: { ready: boolean; onReady: (
   }, [])
 
   return (
-    <section id="home" className="relative h-svh min-h-[36rem]">
-      <motion.div style={{ y, opacity }} className="absolute inset-0 flex flex-col items-center justify-center px-4">
+    <section ref={section} id="home" className="relative h-svh min-h-[36rem] overflow-x-clip">
+      <motion.div style={{ y, opacity, visibility }} className="parallax absolute inset-0 flex flex-col items-center justify-center px-4">
         {ready && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.5 }} className="absolute inset-0">
             <div className="aurora left-[5%] top-[15%] size-96 bg-indigo-500" />
@@ -82,7 +99,7 @@ export default function Landing({ ready, onReady }: { ready: boolean; onReady: (
           </motion.div>
         )}
 
-        {ready && !reduced && [0, 1, 2].map((i) => (
+        {ready && !settled && !reduced && [0, 1, 2].map((i) => (
           <motion.span
             key={i}
             aria-hidden
@@ -94,7 +111,7 @@ export default function Landing({ ready, onReady }: { ready: boolean; onReady: (
         ))}
 
         {/* Flash and shockwaves */}
-{ready && !reduced && (
+{ready && !settled && !reduced && (
   <>
     <motion.div
       aria-hidden
@@ -111,7 +128,7 @@ export default function Landing({ ready, onReady }: { ready: boolean; onReady: (
         className="pointer-events-none absolute size-[100vmax] rounded-full border-white"
         style={{
           borderWidth: 6 - i * 1.5,
-          boxShadow: "0 0 30px #a5b4fc, inset 0 0 30px #a5b4fc",
+          boxShadow: TOUCH ? undefined : "0 0 30px #a5b4fc, inset 0 0 30px #a5b4fc",
         }}
         initial={{ scale: 0, opacity: 1 }}
         animate={{ scale: 1.4, opacity: 0 }}
@@ -147,7 +164,7 @@ export default function Landing({ ready, onReady }: { ready: boolean; onReady: (
       }}
     >
       {[...name].map((letter, i) => (
-        <Letter key={i} letter={letter} delay={i * 0.08} reduced={!!reduced} />
+        <Letter key={i} letter={letter} delay={i * 0.08} plain={settled || !!reduced} />
       ))}
     </motion.h1>
   </motion.div>

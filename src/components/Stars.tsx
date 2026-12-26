@@ -17,6 +17,7 @@ export default function Stars({ burst = false }: { burst?: boolean }) {
     const canvas = ref.current!
     const ctx = canvas.getContext("2d")!
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const touch = matchMedia("(pointer: coarse)").matches
     const stars = Array.from({ length: 130 }, () => ({
       x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + 0.3, p: Math.random() * 6.3,
     }))
@@ -26,7 +27,7 @@ export default function Stars({ burst = false }: { burst?: boolean }) {
     let h = 0
 
     const resize = () => {
-      const dpr = matchMedia("(pointer: coarse)").matches ? 1 : Math.min(devicePixelRatio, 2)
+      const dpr = touch ? 1 : Math.min(devicePixelRatio, 2)
       w = canvas.clientWidth
       h = canvas.clientHeight
       canvas.width = w * dpr
@@ -35,6 +36,11 @@ export default function Stars({ burst = false }: { burst?: boolean }) {
     }
 
     const draw = (now: number) => {
+      // About 30 frames a second is plenty for twinkling on a phone
+      if (touch && now - last < 32) {
+        frame = requestAnimationFrame(draw)
+        return
+      }
       const dt = Math.min((now - last) / 1000, 0.05)
       last = now
       ctx.clearRect(0, 0, w, h)
@@ -46,7 +52,8 @@ export default function Stars({ burst = false }: { burst?: boolean }) {
         ctx.fill()
       }
 
-      if (!reduced && Math.random() < dt / 4) {
+      // No random shooting stars on phones; the intro burst still plays
+      if (!reduced && !touch && Math.random() < dt / 4) {
         shots.current.push({ x: Math.random() * 0.7, y: Math.random() * 0.4, life: 0 })
       }
       shots.current = shots.current.filter((s) => s.life < 1)
