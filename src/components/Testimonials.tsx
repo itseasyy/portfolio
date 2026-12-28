@@ -1,4 +1,5 @@
-import { motion } from "motion/react"
+import { useState } from "react"
+import { useReducedMotion } from "motion/react"
 import Shapes from "./Shapes"
 import data from "../data/testimonials.json"
 
@@ -30,7 +31,66 @@ function Rating({ value }: { value: number }) {
   )
 }
 
+// Cards are a fixed size so the loop lines up. Long text is cut off after four lines.
+function Card({ item }: { item: Testimonial }) {
+  return (
+    <div className="h-48 w-72 overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-5">
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-cyan-300 to-pink-400 font-semibold text-black">
+          {initials(item.username)}
+        </span>
+        <div className="min-w-0">
+          <h3 className="truncate font-semibold">{item.username}</h3>
+          <Rating value={item.rating} />
+        </div>
+      </div>
+      <blockquote className="mt-4 line-clamp-4 text-sm break-words text-indigo-100/70">{item.testimonial}</blockquote>
+    </div>
+  )
+}
+
+// One tile of the wall, repeating testimonials until it's bigger than the window
+function buildTile(columns: number) {
+  // An even number of rows keeps the brick offset lined up when the tile repeats
+  const rows = 2 * Math.max(2, Math.ceil(testimonials.length / columns / 2))
+  return Array.from({ length: rows * columns }, (_, i) => {
+    // With only a few, shift each row so the same one isn't stacked in a column
+    const shift = testimonials.length <= columns ? Math.floor(i / columns) : 0
+    return testimonials[(i + shift) % testimonials.length]
+  })
+}
+
+function Wall() {
+  const [columns] = useState(() => (window.matchMedia("(max-width: 639px)").matches ? 2 : 4))
+  const tile = buildTile(columns)
+  // Longer walls take longer, so the speed stays about the same
+  const seconds = Math.max(columns * 312, (tile.length / columns) * 216) / 30
+
+  return (
+    // Two nested masks fade the sides, then the top and bottom
+    <div aria-hidden className="[mask-image:linear-gradient(to_right,transparent,#000_15%,#000_85%,transparent)]">
+      <div className="h-[32rem] max-h-[75svh] overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]">
+        {/* Four copies of the tile: sliding by half its size lands on an identical view */}
+        <div className="pan grid w-max grid-cols-2" style={{ animationDuration: `${seconds}s` }}>
+          {[0, 1, 2, 3].map((copy) => (
+            <div key={copy} className="grid gap-6 pr-6 pb-6" style={{ gridTemplateColumns: `repeat(${columns}, max-content)` }}>
+              {tile.map((item, i) => (
+                // Every other row slides over by half a card and half a gap, like bricks
+                <div key={i} className={Math.floor(i / columns) % 2 ? "-translate-x-32" : "translate-x-3"}>
+                  <Card item={item} />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Testimonials() {
+  const reduced = useReducedMotion()
+
   // Stays hidden until testimonials.json has entries
   if (testimonials.length === 0) return null
 
@@ -40,30 +100,18 @@ export default function Testimonials() {
       <div className="aurora right-0 top-24 size-80 bg-fuchsia-500" />
       <h2 className="relative text-4xl font-semibold sm:text-6xl">Testimonials</h2>
 
-      <ul className="relative mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {testimonials.map((item, i) => (
-          <motion.li
-            key={`${item.username}-${i}`}
-            initial={{ opacity: 0, scale: 0.8 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            whileHover={{ y: -8 }}
-            transition={{ type: "spring", bounce: 0.35, duration: 0.6 }}
-            className="flex flex-col rounded-3xl border border-white/10 bg-white/5 p-5"
-          >
-            <div className="flex items-center gap-3">
-              <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-cyan-300 to-pink-400 font-semibold text-black">
-                {initials(item.username)}
-              </span>
-              <div className="min-w-0">
-                <h3 className="truncate font-semibold">{item.username}</h3>
-                <Rating value={item.rating} />
-              </div>
-            </div>
-            <blockquote className="mt-4 text-sm break-words text-indigo-100/70">{item.testimonial}</blockquote>
-          </motion.li>
-        ))}
-      </ul>
+      <div className="relative mt-10">
+        {!reduced && <Wall />}
+
+        {/* Each testimonial once: a still list for reduced motion, otherwise for screen readers only */}
+        <ul className={reduced ? "flex max-h-[32rem] flex-wrap gap-6 overflow-y-auto" : "sr-only"}>
+          {testimonials.map((item, i) => (
+            <li key={i}>
+              <Card item={item} />
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

@@ -5,7 +5,7 @@ import Shapes from "./Shapes"
 const steps = [
   { title: "The Brief", x: 10, y: 44, points: ["Goals and audience", "Scope and deadline", "Examples you like"] },
   { title: "First Task", x: 30, y: 56, points: ["One small deliverable", "Your feedback", "Agree on a direction"] },
-  { title: "The Payment", x: 50, y: 44, points: ["Fixed quote", "50% upfront by default", "No surprise fees"] },
+  { title: "The Payment", x: 50, y: 44, points: ["Fixed quote", "Milestone schedule", "No surprise fees"] },
   { title: "Final Handoff", x: 70, y: 56, points: ["Source files", "Documentation", "Walkthrough call"] },
   { title: "Maintenance", x: 90, y: 44, points: ["Bug fixes", "Small tweaks", "Updates as needed"] },
 ]
@@ -165,8 +165,8 @@ function DetailCard({ step, show }: { step: Step; show: boolean }) {
           stroke="url(#edge)"
           strokeWidth="1.5"
           pathLength={1}
-          strokeDasharray="1"
-          strokeDashoffset={show ? 0 : 1}
+          strokeDasharray="1.01"
+          strokeDashoffset={show ? 0 : 1.01}
           className="transition-[stroke-dashoffset] delay-150 duration-300 ease-in-out motion-reduce:transition-none"
         />
       </svg>
@@ -238,6 +238,7 @@ export default function Journey() {
 
   return (
     <section ref={ref} id="journey" className="h-[500vh] bg-transparent">
+      <Gradients />
       <div className="sticky top-0 flex h-screen items-center px-6">
         <div className="relative mx-auto h-[40rem] w-full max-w-6xl">
           <h2 className="absolute left-0 top-0 text-4xl font-semibold">How we work</h2>
